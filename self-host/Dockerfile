@@ -19,6 +19,10 @@ COPY self-host/cli/ ./cli/
 # at runtime if needed.
 RUN deno cache mcp-server/index.ts ./cli/mcpe.ts || true
 
+# Docker Desktop's port forwarding mangles fixed-length bodies on MCP requests;
+# send every body chunked instead (supabase/functions/mcp-server/stream-response.ts).
+ENV MCP_STREAM_RESPONSES=1
+
 # Drop root.
 USER deno
 

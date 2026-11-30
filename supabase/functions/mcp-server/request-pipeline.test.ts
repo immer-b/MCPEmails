@@ -1887,7 +1887,8 @@ Deno.test("a notification with a well-formed key is a 202 with no database round
   for (const method of ["notifications/initialized", "notifications/cancelled"]) {
     const { status, body, labels, logs } = await run(world(), notification(method));
     assertEquals(status, 202);
-    assertEquals(body, null);
+    // Not empty: Docker Desktop's port forwarding hangs on an empty 202 (index.ts).
+    assertEquals(body, { accepted: true });
     assertEquals(labels, [], `${method}: no key lookup and no last_used_at write`);
     assertEquals(
       logs.lines.filter((line) => line.args[0] === `[mcp-server] notification received: ${method}`).length,

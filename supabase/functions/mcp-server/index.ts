@@ -685,6 +685,7 @@ import {
 } from "./request-pipeline.ts";
 import { kickBillingDispatch } from "./billing-dispatch-kick.ts";
 import { acknowledgeThenRun } from "./dispatch-ack.ts";
+import { streamBody, streamResponsesEnabled } from "./stream-response.ts";
 import {
   GATE_RPC,
   gateParams,
@@ -903,6 +904,10 @@ import {
 // below never apply there. The non-introspection fallback stays empty on
 // purpose: a production deploy missing its env must still fail loudly.
 const INTROSPECTION_ONLY = Deno.env.get("MCP_INTROSPECTION_ONLY") === "1";
+
+// Off unless MCP_STREAM_RESPONSES=1, which only the self-host Dockerfiles set.
+// See stream-response.ts and handleRequest.
+const STREAM_RESPONSES = streamResponsesEnabled();
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ??
   (INTROSPECTION_ONLY ? "http://127.0.0.1:1" : "");
@@ -40611,10 +40616,12 @@ function handleRequest(req: Request): Promise<Response> {
   // mcpemails.com/api/mcp arrives here through a Vercel rewrite to
   // /mcp-server/web; that path keeps the old proxy route's contract (auth
   // discovery, ?key=, CORS, SSE for calls past Vercel's 120 s). web-ingress.ts.
-  if (isWebIngress(req)) {
-    return handleWebIngress(req, serveMetered, { appUrl: APP_URL });
-  }
-  return serveMetered(req);
+  const response = isWebIngress(req)
+    ? handleWebIngress(req, serveMetered, { appUrl: APP_URL })
+    : serveMetered(req);
+  // Self-host images only (MCP_STREAM_RESPONSES=1): Docker Desktop's port
+  // forwarding mangles fixed-length bodies. stream-response.ts.
+  return STREAM_RESPONSES ? response.then(streamBody) : response;
 }
 
 function serveMetered(req: Request): Promise<Response> {
@@ -40911,13 +40918,26 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // learns only that its notification was ignored, and is refused with a 401 on
   // the very next request that carries an id. last_used_at is still stamped by
   // the initialize that precedes every notifications/initialized.
+  //
+  // The 202 carries a small JSON body (2026-11-30). Docker Desktop's published
+  // port forwarding never finishes an EMPTY non-204 response to a request that
+  // has an MCP-Protocol-Version header, which every client sends after
+  // initialize: a self-hosted server behind `-p 8787:8000` hung mcp-remote at
+  // notifications/initialized and Claude Desktop timed out. With a body, the
+  // self-host images send it chunked (stream-response.ts) and it arrives
+  // intact. The spec requires only the 202 status; SDK clients ignore a body
+  // on it. Do not drop the body to "match the spec" without re-testing
+  // self-host on Docker Desktop.
   if (isNotification(rpcRequest)) {
     const malformed = bearerToken(req, null);
     if (malformed instanceof Response) {
       return malformed;
     }
     console.log(`[mcp-server] notification received: ${rpcRequest.method}`);
-    return new Response(null, { status: 202, headers: CORS_HEADERS });
+    return new Response(JSON.stringify({ accepted: true }), {
+      status: 202,
+      headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+    });
   }
 
   // ── Introspection mode (opt-in, never on in production) ──────────────────

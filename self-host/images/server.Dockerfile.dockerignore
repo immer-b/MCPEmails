@@ -1,0 +1,8 @@
+# Dockerfile-specific ignore file (BuildKit): send only what the self-host
+# images copy, not the whole repo (web app, docs, node_modules, .git).
+*
+!self-host/images/deno.lock
+!supabase/functions/mcp-server/
+!self-host/cli/
+!self-host/db/
+!self-host/gateway/

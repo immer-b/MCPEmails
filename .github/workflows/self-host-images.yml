@@ -1,0 +1,145 @@
+name: Self-host images
+
+# Builds the prebuilt self-host images from THIS repository and pushes them to
+# its GitHub Container Registry:
+#
+#   ghcr.io/<owner>/mcpemails-{server,db,gateway}:sha-<commit>   every build
+#                                                :main           latest build of main
+#                                                :<version>      a pushed tag v<version>
+#
+# Runs on a push to main that touches what the images are built from, on a
+# pushed v* tag, and by hand (Actions -> Self-host images -> Run workflow).
+# The server is type checked and its unit tests run before anything is pushed.
+#
+# Dockerfiles, ignore files and the pinned deno.lock live in self-host/images/.
+# See self-host/images/README.md for first-run setup (package permissions).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - supabase/functions/mcp-server/**
+      - self-host/cli/**
+      - self-host/db/**
+      - self-host/gateway/**
+      - self-host/images/**
+      - .github/workflows/self-host-images.yml
+  workflow_dispatch:
+
+concurrency:
+  group: self-host-images-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Same Deno as self-host/images/server.Dockerfile, so the tests run on the
+  # runtime the image ships.
+  DENO_VERSION: v2.9.8
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: ${{ env.DENO_VERSION }}
+
+      # The same commands as ci.yml's "Edge Function Tests" job.
+      - name: Type check the server
+        run: deno check --node-modules-dir=none supabase/functions/mcp-server/index.ts
+
+      - name: Run the server's unit tests
+        env:
+          HOST_GUARD_SKIP_NETWORK_TESTS: "1"
+        run: deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-server/
+
+      - name: Work out tags
+        id: tags
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          short="${GITHUB_SHA:0:12}"
+          tags="sha-$short"
+          case "$GITHUB_REF" in
+            refs/heads/main) tags="$tags main" ;;
+            refs/tags/v*)    tags="$tags ${GITHUB_REF_NAME#v}" ;;
+          esac
+          {
+            echo "owner=$owner"
+            echo "short=$short"
+            echo "tags=$tags"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Build once for amd64 and start the server image, so a broken lockfile or
+      # an image that will not boot fails here, before anything is pushed.
+      - name: Build and boot-check (amd64)
+        run: |
+          for img in server db gateway; do
+            docker buildx build --load -f "self-host/images/$img.Dockerfile" -t "mcpe-ci/$img:test" .
+          done
+          # No database behind it: the server must still start and answer.
+          # A request without a key is a 401 with a JSON-RPC body.
+          docker run -d --name mcpe-boot -p 18000:8000 \
+            -e SUPABASE_URL=http://127.0.0.1:9 -e SUPABASE_SERVICE_ROLE_KEY=ci \
+            -e ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+            mcpe-ci/server:test
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18000 \
+              -H 'Content-Type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"initialize"}' || true)
+            [ "$code" = "401" ] && break
+            sleep 1
+          done
+          docker logs mcpe-boot
+          docker rm -f mcpe-boot
+          [ "$code" = "401" ] || { echo "server did not come up (last status: $code)"; exit 1; }
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Reuses the amd64 layers built above (same buildx builder); adds arm64.
+      - name: Publish images (amd64 + arm64)
+        env:
+          OWNER: ${{ steps.tags.outputs.owner }}
+          SHORT: ${{ steps.tags.outputs.short }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          for img in server db gateway; do
+            repo="ghcr.io/$OWNER/mcpemails-$img"
+            tag_args=()
+            for t in $TAGS; do tag_args+=(-t "$repo:$t"); done
+            docker buildx build --push \
+              --platform linux/amd64,linux/arm64 \
+              -f "self-host/images/$img.Dockerfile" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.description=MCPEmails self-host $img, built from $GITHUB_REPOSITORY@$SHORT" \
+              --label "org.opencontainers.image.licenses=MIT" \
+              "${tag_args[@]}" \
+              .
+          done
+          {
+            echo "### Published self-host images"
+            echo
+            for img in server db gateway; do
+              digest=$(docker buildx imagetools inspect "ghcr.io/$OWNER/mcpemails-$img:sha-$SHORT" --format '{{.Manifest.Digest}}')
+              echo "- \`ghcr.io/$OWNER/mcpemails-$img:sha-$SHORT@$digest\`"
+            done
+            echo
+            echo "Tags: \`${TAGS// /\`, \`}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

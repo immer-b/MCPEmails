@@ -3,7 +3,7 @@ name: Self-host images
 # Builds the prebuilt self-host images from THIS repository and pushes them to
 # its GitHub Container Registry:
 #
-#   ghcr.io/<owner>/mcpemails-{server,db,gateway}:sha-<commit>   every build
+#   ghcr.io/<owner>/mcpemails/{server,db,gateway}:sha-<commit>   every build
 #                                                :main           latest build of main
 #                                                :<version>      a pushed tag v<version>
 #
@@ -39,6 +39,10 @@ env:
   # Same Deno as self-host/images/server.Dockerfile, so the tests run on the
   # runtime the image ships.
   DENO_VERSION: v2.9.8
+  # Images are pushed as ghcr.io/<owner>/<namespace>/{server,db,gateway}. A
+  # namespace of its own keeps them apart from packages another repository
+  # created (which this repo's token cannot write to). Change it here only.
+  IMAGE_NAMESPACE: mcpemails
 
 jobs:
   images:
@@ -120,7 +124,7 @@ jobs:
           TAGS: ${{ steps.tags.outputs.tags }}
         run: |
           for img in server db gateway; do
-            repo="ghcr.io/$OWNER/mcpemails-$img"
+            repo="ghcr.io/$OWNER/$IMAGE_NAMESPACE/$img"
             tag_args=()
             for t in $TAGS; do tag_args+=(-t "$repo:$t"); done
             docker buildx build --push \
@@ -137,8 +141,8 @@ jobs:
             echo "### Published self-host images"
             echo
             for img in server db gateway; do
-              digest=$(docker buildx imagetools inspect "ghcr.io/$OWNER/mcpemails-$img:sha-$SHORT" --format '{{.Manifest.Digest}}')
-              echo "- \`ghcr.io/$OWNER/mcpemails-$img:sha-$SHORT@$digest\`"
+              digest=$(docker buildx imagetools inspect "ghcr.io/$OWNER/$IMAGE_NAMESPACE/$img:sha-$SHORT" --format '{{.Manifest.Digest}}')
+              echo "- \`ghcr.io/$OWNER/$IMAGE_NAMESPACE/$img:sha-$SHORT@$digest\`"
             done
             echo
             echo "Tags: \`${TAGS// /\`, \`}\`"

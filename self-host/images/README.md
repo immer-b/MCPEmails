@@ -5,9 +5,13 @@ pushes them to the repository owner's GitHub Container Registry:
 
 | Image | Dockerfile | Contents |
 | --- | --- | --- |
-| `ghcr.io/<owner>/mcpemails-server` | `server.Dockerfile` | MCP server + provisioning CLI (`cli/mcpe.ts`) |
-| `ghcr.io/<owner>/mcpemails-db` | `db.Dockerfile` | Postgres 16 with `self-host/db` baked in |
-| `ghcr.io/<owner>/mcpemails-gateway` | `gateway.Dockerfile` | nginx with `self-host/gateway/nginx.conf` baked in |
+| `ghcr.io/<owner>/mcpemails/server` | `server.Dockerfile` | MCP server + provisioning CLI (`cli/mcpe.ts`) |
+| `ghcr.io/<owner>/mcpemails/db` | `db.Dockerfile` | Postgres 16 with `self-host/db` baked in |
+| `ghcr.io/<owner>/mcpemails/gateway` | `gateway.Dockerfile` | nginx with `self-host/gateway/nginx.conf` baked in |
+
+The `mcpemails/` part is `IMAGE_NAMESPACE` in the workflow. It keeps these packages apart
+from the older `mcpemails-server`, `-db` and `-gateway` packages, which a separate build
+repository created and this repository's workflow token cannot write to.
 
 Tags: `sha-<12-char commit>` on every build, `main` for the latest build of `main`, and
 `<version>` when a `v<version>` tag is pushed (`git tag v0.0.2 && git push origin v0.0.2`).
@@ -28,11 +32,10 @@ server does not set it.
 
 ## First run
 
-- **Packages that already exist.** If `mcpemails-server`, `-db` or `-gateway` were first
-  pushed by another repository (for example a separate build repo), this repository's
-  workflow token may not write to them and the push fails with `403 Forbidden`. For each
-  package: your profile → *Packages* → the package → *Package settings* → *Manage Actions
-  access* → *Add repository* → this repo, role *Write*.
+- **`denied: permission_denied: write_package`** means the package already exists and was
+  created by another repository. Either change `IMAGE_NAMESPACE`, or grant access: your
+  profile → *Packages* → the package → *Package settings* → *Manage Actions access* → *Add
+  repository* → this repo, role *Write*.
 - **New packages** are private. To let clients pull without logging in: *Package settings* →
   *Change visibility* → *Public* (this cannot be undone). Otherwise each client needs
   `docker login ghcr.io` with a token that has `read:packages`.

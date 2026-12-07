@@ -21,6 +21,19 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
+// Pin the clock inside the offer window: the UI hides an offer whose endsAt
+// has passed, so these tests would otherwise fail once Black Week is over.
+const FIXED_NOW = Date.parse('2026-11-28T12:00:00.000Z');
+const RealDate = Date;
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length ? args : [FIXED_NOW]));
+  }
+  static now() {
+    return FIXED_NOW;
+  }
+};
+
 installDom();
 globalThis.self ??= globalThis.window;
 globalThis.IntersectionObserver = class {

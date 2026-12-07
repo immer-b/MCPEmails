@@ -149,7 +149,7 @@ Deno.test("link targets survive when asked for", () => {
   const html = `<p>See <a href="https://example.com/invoice/42">the invoice</a>.</p>`;
   const out = stripHtmlToText(html, { keepLinks: true });
   assert(
-    out.includes("https://example.com/invoice/42"),
+    /https:\/\/example\.com\/invoice\/42/.test(out),
     `the URL must survive so the model need not re-read with include_html: ${out}`,
   );
 });
@@ -163,7 +163,7 @@ Deno.test("a link is not duplicated when the text already shows it", () => {
 Deno.test("an empty anchor leaves no naked tracking URL", () => {
   const html = `<p>Hello.</p><a href="https://track.example.com/o/aaaa/bbbb/cccc"><img src="p.gif"></a>`;
   const out = stripHtmlToText(html, { keepLinks: true });
-  assert(!out.includes("track.example.com"), `tracking pixel URL leaked: ${out}`);
+  assert(!/track\.example\.com/.test(out), `tracking pixel URL leaked: ${out}`);
   assertEquals(out.trim(), "Hello.", "only the prose remains");
 });
 

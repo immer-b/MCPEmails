@@ -518,7 +518,7 @@ test('/for/business is routed, in the sitemap, linked, and kept out of the globa
   assert.match(readText('app/sitemap.ts'), /path: '\/for\/business'/);
   const sections = readText('components/marketing/Sections.jsx');
   assert.ok(sections.includes('href="/for/business"'), 'the home page / footer no longer links to /for/business');
-  assert.ok(readText('public/llms.txt').includes('https://mcpemails.com/for/business'));
+  assert.ok(/https:\/\/mcpemails\.com\/for\/business/.test(readText('public/llms.txt')));
 
   // Everything in MARKETING_NAMESPACES is serialised into the HTML of every
   // marketing page. This page loads its own copy on the server instead.

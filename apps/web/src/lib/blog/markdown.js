@@ -25,10 +25,14 @@
  * function's output for their heading; anchors.test.mjs enforces that.
  */
 export function slugify(text) {
-  return text
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/<[^>]+>/g, '') // strip any inline html that slipped in
+  // Strip any inline html that slipped in, until none is left.
+  let stripped = text.normalize('NFC').toLowerCase();
+  let previous;
+  do {
+    previous = stripped;
+    stripped = stripped.replace(/<[^>]+>/g, '');
+  } while (stripped !== previous);
+  return stripped
     .replace(/[<>]/g, '')
     .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '')
     .trim()

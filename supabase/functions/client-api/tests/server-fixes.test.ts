@@ -96,7 +96,15 @@ Deno.test("read (imap): a forwarded message's body_text holds the note AND the o
 Deno.test("read: an HTML original under a text note joins into both body_text and body_html; alternatives are not doubled", () => {
   const html = message(1, ["Content-Type: text/html; charset=utf-8"], "<p>Original <b>markup</b></p>");
   const forwarded = forwardedMessage(2, html);
-  const joined = parseEmailJoined(forwarded.raw, (h) => h.replace(/<[^>]+>/g, ""));
+  const joined = parseEmailJoined(forwarded.raw, (h) => {
+    let out = h;
+    let previous: string;
+    do {
+      previous = out;
+      out = out.replace(/<[^>]+>/g, "");
+    } while (out !== previous);
+    return out;
+  });
   assert(joined.text!.includes("A note above.") && joined.text!.includes("Original markup"));
   assert(joined.html!.includes("A note above.") && joined.html!.includes("<b>markup</b>"));
 

@@ -434,7 +434,7 @@ test('the 80% warning leads with the numbers and the reset date, in both parts',
   for (const [label, text] of [['body', email.body], ['html', email.htmlBody]] as const) {
     assert.ok(text.includes('120 of 150'), `${label} needs the count`);
     assert.ok(text.includes('2026-10-01'), `${label} needs the reset date as YYYY-MM-DD`);
-    assert.ok(text.includes('https://mcpemails.com/dashboard/usage'), `${label} needs the usage link`);
+    assert.ok(/https:\/\/mcpemails\.com\/dashboard\/usage/.test(text), `${label} needs the usage link`);
     assertUpgradeLink(label, text);
     assert.ok(/\$9 a month/.test(text), `${label} needs the Personal price`);
     assert.ok(/refused until/.test(text), `${label} must say what stops at 150`);
@@ -454,7 +454,7 @@ test('the limit-reached notice says refused until the date, that retrying will n
     assert.ok(/refused until the count resets on 2026-10-01/.test(text), `${label} needs the refusal and the date`);
     assert.ok(/Retrying will not help/.test(text), `${label} must stop the reader retrying`);
     assert.ok(/paused and resume automatically on 2026-10-01/.test(text), `${label} needs the automation line`);
-    assert.ok(text.includes('https://mcpemails.com/dashboard/usage'), `${label} needs the usage link`);
+    assert.ok(/https:\/\/mcpemails\.com\/dashboard\/usage/.test(text), `${label} needs the usage link`);
     assertUpgradeLink(label, text);
   }
 });
@@ -471,7 +471,7 @@ test('the paused-automation notice names the rule, the numbers, the resume date 
     assert.ok(text.includes('150 of 150'), `${label} needs the count`);
     assert.ok(/resume automatically on 2026-10-01/.test(text), `${label} needs the resume date`);
     assert.ok(/Nothing was deleted/.test(text), `${label} must say nothing was deleted`);
-    assert.ok(text.includes('https://mcpemails.com/dashboard/automations'), `${label} needs the automations link`);
+    assert.ok(/https:\/\/mcpemails\.com\/dashboard\/automations/.test(text), `${label} needs the automations link`);
     assertUpgradeLink(label, text);
   }
   assert.ok(

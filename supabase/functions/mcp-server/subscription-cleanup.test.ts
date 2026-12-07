@@ -554,7 +554,7 @@ Deno.test("cleanup: a second scan with a new per-message token returns already_d
   const h = harness({
     records: () =>
       records().map((r) =>
-        r.listUnsubscribe?.includes("unsub.example.com") ? { ...r, listUnsubscribe: `<https://unsub.example.com/u?t=${token}>` } : r
+        /unsub\.example\.com/.test(r.listUnsubscribe ?? "") ? { ...r, listUnsubscribe: `<https://unsub.example.com/u?t=${token}>` } : r
       ),
   });
   const first = await scanPlan(h);

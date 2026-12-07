@@ -2596,10 +2596,12 @@ function htmlToPlainSeed(html) {
     // tables, and plain text has no columns.
     .replace(/<\/(p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, '\n')
     .replace(/<[^>]+>/g, '')
+    .replace(/[<>]/g, '')
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    // &amp; last, so "&amp;lt;" decodes once to "&lt;".
+    .replace(/&amp;/gi, '&')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

@@ -29,6 +29,7 @@ export function slugify(text) {
     .normalize('NFC')
     .toLowerCase()
     .replace(/<[^>]+>/g, '') // strip any inline html that slipped in
+    .replace(/[<>]/g, '')
     .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '')
     .trim()
     .replace(/\s+/g, '-');

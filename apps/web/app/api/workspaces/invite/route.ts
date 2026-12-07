@@ -19,7 +19,7 @@ import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 
 const VALID_INVITE_ROLES = new Set(['admin', 'member', 'viewer']);
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw, 'utf8').digest('hex');

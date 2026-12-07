@@ -89,7 +89,7 @@ async function insertRows(
     await kickDueRows(dueIds(data), label);
     return queued;
   } catch (err) {
-    console.error(`[lifecycle-queue] ${label}: unexpected failure, swallowed:`, {
+    console.error('[lifecycle-queue] %s: unexpected failure, swallowed:', label, {
       error: err instanceof Error ? err.message : String(err),
     });
     return 0;

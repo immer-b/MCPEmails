@@ -121,12 +121,13 @@ function htmlToText(html) {
     typeof document === 'undefined'
       ? withBreaks
           .replace(/<[^>]+>/g, '')
+          .replace(/[<>]/g, '')
           .replace(/&nbsp;/gi, ' ')
-          .replace(/&amp;/gi, '&')
           .replace(/&lt;/gi, '<')
           .replace(/&gt;/gi, '>')
           .replace(/&quot;/gi, '"')
           .replace(/&#39;/gi, "'")
+          .replace(/&amp;/gi, '&')
       : (() => {
           const div = document.createElement('div');
           div.innerHTML = withBreaks;

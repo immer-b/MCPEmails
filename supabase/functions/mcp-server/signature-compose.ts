@@ -66,6 +66,20 @@ const TRAILING_EMPTY_PARAGRAPHS = /(?:\s*<p\b[^>]*>\s*(?:<br\s*\/?>\s*)?<\/p>)+\
 const BLANK_LINE = "<div><br></div>";
 
 /**
+ * Remove script/style blocks from HTML.
+ * Re-apply until stable to prevent re-appearance via overlapping input.
+ */
+function stripScriptAndStyleOnce(html: string): string {
+  let previous: string;
+  let current = html;
+  do {
+    previous = current;
+    current = current.replace(/<(?:style|script)\b[\s\S]*?<\/(?:style|script)[^>]*>/gi, "");
+  } while (current !== previous);
+  return current;
+}
+
+/**
  * Make the blank lines a person typed into their signature show in the sent
  * mail as one line each, the way the dashboard editor shows them.
  *
@@ -130,18 +144,27 @@ export function plainTextBodyToHtml(text: string): string {
  * table-heavy marketing email an agent reads, so the two stay independent.
  */
 export function signatureHtmlToText(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
+  // Strip until nothing changes: one pass over "<scr<script></script>ipt>"
+  // would leave a fresh "<script" behind.
+  let stripped = html;
+  let previous: string;
+  do {
+    previous = stripped;
+    stripped = stripScriptAndStyleOnce(stripped);
+  } while (stripped !== previous);
+  return stripped
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(?:p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
+    // A stray "<" or ">" left after stripping is never part of the text.
+    .replace(/[<>]/g, "")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    // Decode &amp; last so "&amp;lt;" stays the literal text "&lt;".
+    .replace(/&amp;/g, "&")
     .replace(/[ \t]+/g, " ")
     // Empty cells (a logo `<td>`, a spacer row) each contribute a newline;
     // squeeze the runs so the signature keeps its shape.

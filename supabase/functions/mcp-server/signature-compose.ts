@@ -66,6 +66,14 @@ const TRAILING_EMPTY_PARAGRAPHS = /(?:\s*<p\b[^>]*>\s*(?:<br\s*\/?>\s*)?<\/p>)+\
 const BLANK_LINE = "<div><br></div>";
 
 /**
+ * Remove one layer of script/style blocks from HTML.
+ * Call repeatedly until stable to prevent re-appearance via overlapping input.
+ */
+function stripScriptAndStyleOnce(html: string): string {
+  return html.replace(/<(?:style|script)\b[\s\S]*?<\/(?:style|script)[^>]*>/gi, "");
+}
+
+/**
  * Make the blank lines a person typed into their signature show in the sent
  * mail as one line each, the way the dashboard editor shows them.
  *
@@ -136,9 +144,7 @@ export function signatureHtmlToText(html: string): string {
   let previous: string;
   do {
     previous = stripped;
-    stripped = stripped
-      .replace(/<style\b[\s\S]*?<\/style[^>]*>/gi, "")
-      .replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, "");
+    stripped = stripScriptAndStyleOnce(stripped);
   } while (stripped !== previous);
   return stripped
     .replace(/<br\s*\/?>/gi, "\n")

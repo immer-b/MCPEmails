@@ -549,7 +549,7 @@ export async function sendPurchaseConfirmationEmail(
     }
 
     const to = input.to?.trim() ?? '';
-    if (!to || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+    if (!to || !/^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/.test(to)) {
       console.error('[purchase-email] no usable recipient on the checkout session; skipping');
       return;
     }

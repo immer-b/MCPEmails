@@ -131,17 +131,20 @@ export function plainTextBodyToHtml(text: string): string {
  */
 export function signatureHtmlToText(html: string): string {
   return html
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style[^>]*>/gi, "")
+    .replace(/<script[\s\S]*?<\/script[^>]*>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(?:p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
+    // A stray "<" or ">" left after stripping is never part of the text.
+    .replace(/[<>]/g, "")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    // Decode &amp; last so "&amp;lt;" stays the literal text "&lt;".
+    .replace(/&amp;/g, "&")
     .replace(/[ \t]+/g, " ")
     // Empty cells (a logo `<td>`, a spacer row) each contribute a newline;
     // squeeze the runs so the signature keeps its shape.

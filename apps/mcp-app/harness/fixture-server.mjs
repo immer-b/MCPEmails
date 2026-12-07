@@ -157,7 +157,7 @@ function envelopeResult(id, envelope, prose, meta) {
 
 function handleToolsCall(req) {
   const { name, arguments: args = {} } = req.params ?? {};
-  console.log(`[fixture] tools/call ${name}`, JSON.stringify(args));
+  console.log('[fixture] tools/call %s', name, JSON.stringify(args));
 
   if (FIXTURES[name]) {
     const env = FIXTURES[name];

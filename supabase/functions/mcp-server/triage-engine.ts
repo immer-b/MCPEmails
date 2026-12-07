@@ -2047,7 +2047,7 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
   } catch (error) {
     console.error("[triage-dispatch] failed to list due rules:", redactErrorDetail(error));
     return new Response(
-      JSON.stringify({ error: "db_error", detail: redactErrorDetail(error) }),
+      JSON.stringify({ error: "db_error" }),
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }

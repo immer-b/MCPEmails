@@ -38697,7 +38697,8 @@ async function handleTriagePreview(req: Request): Promise<Response> {
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     console.warn("[triage-preview] search_failed", { inbox_id: inboxId, error: detail });
-    return json({ error: "search_failed", detail: detail.slice(0, 200) }, 502);
+    console.error("[triage-preview] search failed:", detail.slice(0, 200));
+    return json({ error: "search_failed" }, 502);
   }
 
   const all = result.messages ?? [];

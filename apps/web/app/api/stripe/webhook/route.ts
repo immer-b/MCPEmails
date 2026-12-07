@@ -710,7 +710,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[stripe-webhook] Error handling event ${event.type}:`, message);
+    console.error('[stripe-webhook] Error handling event %s:', event.type, message);
     // The event is already in the ledger; deleting it would let Stripe's retry
     // re-process. Remove the ledger row so the retry is not skipped as a dup.
     await supabase.from('stripe_webhook_events').delete().eq('event_id', event.id);
@@ -2710,7 +2710,7 @@ async function stripeCustomerEmail(customerId: string): Promise<string | null> {
     if (customer.deleted) return null;
     return customer.email ?? null;
   } catch (err) {
-    console.error(`[stripe-webhook] could not retrieve customer ${customerId}:`, {
+    console.error('[stripe-webhook] could not retrieve customer %s:', customerId, {
       error: err instanceof Error ? err.message : String(err),
     });
     return null;

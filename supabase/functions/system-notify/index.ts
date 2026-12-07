@@ -677,6 +677,7 @@ Deno.serve(async (request) => {
     try {
       await markProcessed("failed", "internal_error");
     } catch { /* best-effort; the row may already reflect an earlier attempt */ }
-    return json(500, { error: "internal_error", event_id: eventId, message: error instanceof Error ? error.message : String(error) });
+    console.error("system-notify failed", error instanceof Error ? error.message : error);
+    return json(500, { error: "internal_error", event_id: eventId });
   }
 });

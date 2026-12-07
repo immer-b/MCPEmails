@@ -66,11 +66,17 @@ const TRAILING_EMPTY_PARAGRAPHS = /(?:\s*<p\b[^>]*>\s*(?:<br\s*\/?>\s*)?<\/p>)+\
 const BLANK_LINE = "<div><br></div>";
 
 /**
- * Remove one layer of script/style blocks from HTML.
- * Call repeatedly until stable to prevent re-appearance via overlapping input.
+ * Remove script/style blocks from HTML.
+ * Re-apply until stable to prevent re-appearance via overlapping input.
  */
 function stripScriptAndStyleOnce(html: string): string {
-  return html.replace(/<(?:style|script)\b[\s\S]*?<\/(?:style|script)[^>]*>/gi, "");
+  let previous: string;
+  let current = html;
+  do {
+    previous = current;
+    current = current.replace(/<(?:style|script)\b[\s\S]*?<\/(?:style|script)[^>]*>/gi, "");
+  } while (current !== previous);
+  return current;
 }
 
 /**

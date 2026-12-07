@@ -130,9 +130,17 @@ export function plainTextBodyToHtml(text: string): string {
  * table-heavy marketing email an agent reads, so the two stay independent.
  */
 export function signatureHtmlToText(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style[^>]*>/gi, "")
-    .replace(/<script[\s\S]*?<\/script[^>]*>/gi, "")
+  // Strip until nothing changes: one pass over "<scr<script></script>ipt>"
+  // would leave a fresh "<script" behind.
+  let stripped = html;
+  let previous: string;
+  do {
+    previous = stripped;
+    stripped = stripped
+      .replace(/<style\b[\s\S]*?<\/style[^>]*>/gi, "")
+      .replace(/<script\b[\s\S]*?<\/script[^>]*>/gi, "");
+  } while (stripped !== previous);
+  return stripped
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(?:p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, "\n")
     .replace(/<[^>]+>/g, "")

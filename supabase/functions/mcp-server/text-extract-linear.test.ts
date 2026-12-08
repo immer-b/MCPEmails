@@ -72,8 +72,8 @@ function legacyStripHtmlToText(html: string, options?: { keepLinks?: boolean }):
     previous = out;
     out = out
       .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<style\b[\s\S]*?<\/style\s*>/gi, "")
-      .replace(/<script\b[\s\S]*?<\/script\s*>/gi, "");
+      .replace(/<style\b[\s\S]*?<\/style\b[^>]*>/gi, "")
+      .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, "");
   } while (out !== previous);
   if (options?.keepLinks) out = out.replace(LEGACY_ANCHOR_WITH_HREF, legacyInlineAnchorTarget);
   return stripZeroWidthText(

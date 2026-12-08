@@ -2590,12 +2590,18 @@ function DisconnectDialog({ inbox, disconnecting, onConfirm, onCancel }) {
  */
 function htmlToPlainSeed(html) {
   if (!html) return '';
-  return html
+  let text = html
     .replace(/<br\s*\/?>/gi, '\n')
     // Table cells count as block boundaries: signature layouts are usually
     // tables, and plain text has no columns.
-    .replace(/<\/(p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
+    .replace(/<\/(p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, '\n');
+  // Remove tags until none are left: one pass can expose a new one.
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]+>/g, '');
+  } while (text !== previous);
+  return text
     .replace(/[<>]/g, '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&lt;/gi, '<')

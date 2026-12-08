@@ -623,7 +623,7 @@ export function toRfc822(fx) {
 
 /** Markdown fixture table (what fixtures.md holds). Contains no absolute dates. */
 export function fixturesMarkdownTable(fixtures = buildFixtures(new Date(Date.UTC(2026, 0, 15)))) {
-  const esc = (s) => String(s).replace(/\|/g, '\\|');
+  const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
   const rows = fixtures.map((x) => `| ${x.n} | ${x.folder} | ${x.seen ? '' : '**unread**'} | ${esc(`${x.from.name} <${x.from.address}>`)} | ${esc(x.subject)} | ${esc(x.gist)} | ${x.offset} | \`${x.messageId}\` |`);
   return [
     '| # | Folder | Unread | From | Subject | Gist | Date (relative) | Message-ID |',

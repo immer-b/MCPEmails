@@ -386,7 +386,7 @@ Deno.test("email DROPS the very https logo the signature KEEPS", () => {
   // The one input that shows the policy is the only thing that differs.
   const input = '<img src="https://cdn.example.com/logo.png" alt="Acme">';
   assertStringIncludes(sanitizeSignatureHtml(input), "https://cdn.example.com/logo.png");
-  assertEquals(sanitizeEmailHtml(input).includes("cdn.example.com"), false);
+  assertEquals(/cdn\.example\.com/.test(sanitizeEmailHtml(input)), false);
 });
 
 Deno.test("email drops inline style; signature keeps it filtered", () => {

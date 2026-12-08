@@ -55,19 +55,35 @@ function legacyInlineAnchorTarget(
   return `${inner} (${url})`;
 }
 
+function legacyStripTags(html: string): string {
+  let out = html;
+  let previous: string;
+  do {
+    previous = out;
+    out = out.replace(/<[^>]+>/g, "");
+  } while (out !== previous);
+  return out;
+}
+
 function legacyStripHtmlToText(html: string, options?: { keepLinks?: boolean }): string {
-  let out = html
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, "")
-    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, "");
+  let out = html;
+  let previous: string;
+  do {
+    previous = out;
+    out = out
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<style\b[\s\S]*?<\/style\b[^>]*>/gi, "")
+      .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, "");
+  } while (out !== previous);
   if (options?.keepLinks) out = out.replace(LEGACY_ANCHOR_WITH_HREF, legacyInlineAnchorTarget);
   return stripZeroWidthText(
     decodeHtmlEntities(
-      out
-        .replace(/<br\s*\/?>/gi, "\n")
-        .replace(/<\/p>/gi, "\n\n")
-        .replace(/<\/div>/gi, "\n")
-        .replace(/<[^>]+>/g, ""),
+      legacyStripTags(
+        out
+          .replace(/<br\s*\/?>/gi, "\n")
+          .replace(/<\/p>/gi, "\n\n")
+          .replace(/<\/div>/gi, "\n"),
+      ),
     ),
   )
     .replace(/\r\n?/g, "\n")

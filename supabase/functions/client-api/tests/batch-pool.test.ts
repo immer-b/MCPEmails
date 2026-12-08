@@ -106,7 +106,7 @@ const tagOf = (call: SeamCall) => `${call.args["inbox_id"] === INBOX_ID ? "A" : 
 /** Every command on a connection finished before the next one started. */
 function assertNoInterleaving(wire: string[]): void {
   for (let i = 0; i < wire.length; i += 2) {
-    assertEquals(wire[i + 1], wire[i].replace(">", "<"), `interleaved on the wire: ${wire.join(" ")}`);
+    assertEquals(wire[i + 1], wire[i].replace(/>$/, "<"), `interleaved on the wire: ${wire.join(" ")}`);
   }
 }
 

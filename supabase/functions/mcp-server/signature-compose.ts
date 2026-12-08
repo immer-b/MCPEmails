@@ -152,10 +152,14 @@ export function signatureHtmlToText(html: string): string {
     previous = stripped;
     stripped = stripScriptAndStyleOnce(stripped);
   } while (stripped !== previous);
-  return stripped
+  let text = stripped
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(?:p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<\/(?:p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi, "\n");
+  do {
+    previous = text;
+    text = text.replace(/<[^>]+>/g, "");
+  } while (text !== previous);
+  return text
     // A stray "<" or ">" left after stripping is never part of the text.
     .replace(/[<>]/g, "")
     .replace(/&nbsp;/g, " ")

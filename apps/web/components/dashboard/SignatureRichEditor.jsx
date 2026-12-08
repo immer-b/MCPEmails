@@ -112,6 +112,17 @@ const BLOCK_BOUNDARY = /<\/(?:p|div|tr|td|th|li|h[1-6]|blockquote|pre)>/gi;
  * to `signature_text`, where it became the visible signature on any text-only
  * message. The detached node is still used afterwards to decode entities.
  */
+/** Remove tags until none are left: one pass can expose a new one. */
+function stripTags(html) {
+  let out = html;
+  let previous;
+  do {
+    previous = out;
+    out = out.replace(/<[^>]+>/g, '');
+  } while (out !== previous);
+  return out;
+}
+
 function htmlToText(html) {
   if (!html) return '';
   const withBreaks = html
@@ -119,8 +130,7 @@ function htmlToText(html) {
     .replace(BLOCK_BOUNDARY, '\n');
   const flattened =
     typeof document === 'undefined'
-      ? withBreaks
-          .replace(/<[^>]+>/g, '')
+      ? stripTags(withBreaks)
           .replace(/[<>]/g, '')
           .replace(/&nbsp;/gi, ' ')
           .replace(/&lt;/gi, '<')

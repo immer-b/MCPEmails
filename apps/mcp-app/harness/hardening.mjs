@@ -226,7 +226,7 @@ async function main() {
         t.mod.saveEnvelope("k2", F.bulkDelete);
         const raw = t.storage.raw();
         t.expect("no body text", raw.includes("Numbers for Q3 are attached"), false);
-        t.expect("no html body", raw.includes("tracker.example.net"), false);
+        t.expect("no html body", /tracker\.example\.net/.test(raw), false);
         t.expect("no recipient address", raw.includes("dana@northwind.example"), false);
         // fixtures.bulkDelete's sample rows: from/subject/date of real mail.
         t.expect("no sample row sender", raw.includes("news@example.com"), false);

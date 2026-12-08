@@ -300,7 +300,7 @@ Deno.test("authserv-id pinning: wildcards, exact ids and Microsoft's id-less hea
 });
 
 Deno.test("authservTrustFor: per provider, IMAP by host", () => {
-  assertEquals(authservTrustFor("gmail").ids.includes("mx.google.com"), true);
+  assertEquals(authservTrustFor("gmail").ids.some((id) => id === "mx.google.com"), true);
   const yahoo = authservTrustFor("imap", "imap.mail.yahoo.com");
   assert(authservIdTrusted("atlas-production.v2.mail.yahoo.com", yahoo));
   assert(!authservIdTrusted("mx.google.com", yahoo));
